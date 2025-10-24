@@ -5,22 +5,34 @@ public class Program
     public static int Main()
     {
         string settingPath = "Inställningar.xml";
+        if (!File.Exists(settingPath)) { return -1; }
+
         var settingDoc = XDocument.Load(settingPath);
+
         var root = settingDoc.Root;
+        if(root == null) { return -1; }
+
+        string? logFileName = root.Element("Log")?.Value ?? "okänd";
+        var directoryEle = root.Element("Directory");
+        if(directoryEle == null) { return -1; }
 
         string? spyFolder = root.Element("Input")?.Value;
         string? outputFolder = root.Element("Output")?.Value;
-        string? logFileName = root.Element("Log")?.Value;
-        string? filNamn = root.Element("Bilder")?.Value;
+        string? name = root.Element("Bilder")?.Value;
 
-        if (!File.Exists(settingPath)) { return -1; }
+        if(string.IsNullOrWhiteSpace(outputFolder) || !Directory.Exists(outputFolder)) { return -1; }
 
         if(!File.Exists(logFileName)) { File.Create(logFileName); }
 
-        if (!Directory.Exists(spyFolder) || !Directory.Exists(outputFolder)) { return -1; }
-
-        
-
+        if (string.IsNullOrWhiteSpace(logFileName) || string.IsNullOrWhiteSpace(settingPath)) {  return -1; }
+       
+        string? logDirectory;
+        if (Path.IsPathRooted(logFileName))
+            {
+                logDirectory = Path.GetDirectoryName(logFileName);
+            if(string.IsNullOrWhiteSpace(logDirectory) || !Directory.Exists(logDirectory)) { return -1; };
+            
+            }
 
         using var watcher = new FileSystemWatcher(spyFolder);
         watcher.Created += (c, e) =>
@@ -30,7 +42,7 @@ public class Program
                 Thread.Sleep(300);
                 XDocument xml = XDocument.Load(e.FullPath);
                 var orderRoot = xml.Root;
-
+                
                 string? input = orderRoot.Element("Input")?.Value ?? "okänd";
                 string? output = orderRoot.Element("Output")?.Value ?? "okänd";
 
