@@ -1,11 +1,15 @@
-﻿using System.Xml.Linq;
+﻿using System.IO;
+using System.Runtime.CompilerServices;
+using System.Xml.Linq;
 
 public class Program
 {
     public static int Main()
     {
+        List<string> fileTypes = new ();
+
         string settingPath = "Inställningar.xml";
-        if (!File.Exists(settingPath)) { return -1; }
+        if (string.IsNullOrWhiteSpace(settingPath) || !File.Exists(settingPath)) { return -1; }
 
         var settingDoc = XDocument.Load(settingPath);
 
@@ -16,17 +20,22 @@ public class Program
         var directoryEle = root.Element("Directory");
         if(directoryEle == null) { return -1; }
 
-        string? spyFolder = root.Element("Input")?.Value;
-        string? outputFolder = root.Element("Output")?.Value;
-        string? name = root.Element("Bilder")?.Value;
+        string? spyFolder = directoryEle.Element("Input")?.Value ?? "okänd";
+        string? outputFolder = directoryEle.Element("Output")?.Value;
+        string? name = directoryEle.Element("Bilder")?.Value ?? "okänd";
+        var types = directoryEle.Elements("Type")
+            .Select(x => x.Value
+            .ToLower()
+            .ToList());
 
+        if(string.IsNullOrWhiteSpace(spyFolder) || !Directory.Exists(spyFolder)) { return -1; }
         if(string.IsNullOrWhiteSpace(outputFolder) || !Directory.Exists(outputFolder)) { return -1; }
 
         if(!File.Exists(logFileName)) { File.Create(logFileName); }
 
         if (string.IsNullOrWhiteSpace(logFileName) || string.IsNullOrWhiteSpace(settingPath)) {  return -1; }
        
-        string? logDirectory;
+        string? logDirectory = Path.GetDirectoryName(logFileName);
         if (Path.IsPathRooted(logFileName))
             {
                 logDirectory = Path.GetDirectoryName(logFileName);
@@ -35,29 +44,20 @@ public class Program
             }
 
         using var watcher = new FileSystemWatcher(spyFolder);
+        watcher.EnableRaisingEvents = true;
+        
         watcher.Created += (c, e) =>
         {
-            try
-            {
-                Thread.Sleep(300);
-                XDocument xml = XDocument.Load(e.FullPath);
-                var orderRoot = xml.Root;
-                
-                string? input = orderRoot.Element("Input")?.Value ?? "okänd";
-                string? output = orderRoot.Element("Output")?.Value ?? "okänd";
+                Thread.Sleep(500);
 
-                File.Move(input, output);
+                string destinationPath = Path.Combine(outputFolder!,Path.GetFileName(e.FullPath));
+                File.Move(e.FullPath, destinationPath,overwrite:true);
 
-                string logLine = $"{input} flyttades till {output}";
+                string logLine = $"{e.Name} flyttades till {destinationPath}";
                 File.AppendAllText(logFileName, logLine + Environment.NewLine);
-            }
-            catch 
-            {
-                Console.WriteLine("Fel vid hantering");
-                
-            }
+            
         };
-        watcher.EnableRaisingEvents = true;
+       
         Task.Delay(Timeout.Infinite).Wait();
         return 0;
     }
