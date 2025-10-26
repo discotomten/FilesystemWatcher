@@ -9,5 +9,9 @@
 		<Type>.jpg</Type>
 		<Type>.jpeg</Type>
 		<Type>.png</Type>
+		<Type>.mp3</Type>
+		<Type>.ogg</Type>
+		<Type>.gif</Type>
+		<Type>.bmp</Type>
 	</Directory>
 </Settings>
