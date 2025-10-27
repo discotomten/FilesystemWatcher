@@ -15,17 +15,17 @@ public class Program
             
             string settingsPath = "Inställningar.xml";
             if (!File.Exists(settingsPath))
-                return -1;
+                return 1;
 
             var settingsDoc = XDocument.Load(settingsPath);
             var root = settingsDoc.Root;
             if (root == null || root.Name != "Settings")
-                return -1;
+                return 1;
 
             string? logFileName = root.Element("Log")?.Value;
             var dirElement = root.Element("Directory");
             if (dirElement == null)
-                return -1;
+                return 1;
 
             string? inputFolder = dirElement.Element("Input")?.Value;
             string? outputFolder = dirElement.Element("Output")?.Value;
@@ -41,16 +41,16 @@ public class Program
                 string.IsNullOrWhiteSpace(outputFolder) ||
                 string.IsNullOrWhiteSpace(name) ||
                 types.Count == 0)
-                return -1;
+                return 1;
 
             if (!Directory.Exists(inputFolder) || !Directory.Exists(outputFolder))
-                return -1;
+                return 1;
 
             if (Path.IsPathRooted(logFileName))
             {
                 var logDir = Path.GetDirectoryName(logFileName);
                 if (!string.IsNullOrWhiteSpace(logDir) && !Directory.Exists(logDir))
-                    return -1;
+                    return 1;
             }
 
             // Skapar loggfilen om den inte finns
@@ -108,7 +108,7 @@ public class Program
         }
         catch
         {
-            return -1;
+            return 1;
         }
     }
 }
