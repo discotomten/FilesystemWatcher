@@ -1,73 +1,114 @@
-﻿using System.IO;
-using System.Runtime.CompilerServices;
+﻿using System;
+using System.Collections.Generic;
+using System.IO;
+using System.Linq;
+using System.Threading;
+using System.Threading.Tasks;
 using System.Xml.Linq;
 
 public class Program
 {
     public static int Main()
     {
-        
-        string settingPath = "Inställningar.xml";
-        if (!File.Exists(settingPath) || string.IsNullOrWhiteSpace(settingPath)) { return -1; }
-
-        var settingDoc = XDocument.Load(settingPath);
-        var root = settingDoc.Root;
-        if(root == null || root.Name != "Settings") { return -1; }
-
-        string? logFileName = root.Element("Log")?.Value;
-        
-        var directoryEle = root.Element("Directory");
-        if(directoryEle == null) { return -1; }
-
-        string? spyFolder = directoryEle.Element("Input")?.Value;
-
-        string? outputFolder = directoryEle.Element("Output")?.Value;
-        string? name = directoryEle.Element("Name")?.Value;
-        var types = directoryEle.Elements("Type")
-            .Select(x => x.Value.ToLower())
-            .Where(x => !string.IsNullOrWhiteSpace(x))
-            .ToList();
-        if(types.Count == 0) { return -1; }
-
-        if(string.IsNullOrWhiteSpace(spyFolder) || !Directory.Exists(spyFolder)) { return -1; }
-        if(string.IsNullOrWhiteSpace(outputFolder) || !Directory.Exists(outputFolder)) { return -1; }
-        if(name == null || string.IsNullOrWhiteSpace(name)) {  return -1; }
-
-        
-        if (logFileName == null || logFileName != "log.txt"){  return -1; }
-        if (!File.Exists(logFileName)) { File.Create(logFileName); }
-
-        if (Path.IsPathRooted(logFileName))
-            {
-                var logDirectory = Path.GetDirectoryName(logFileName);
-            if(string.IsNullOrWhiteSpace(logDirectory) || !Directory.Exists(logDirectory)) { return -1; };
-            
-            }
-
-        using var watcher = new FileSystemWatcher(spyFolder);
-  
-        watcher.Created += (c, e) =>
+        try
         {
             
-                Thread.Sleep(500);
-                string extension = Path.GetExtension(e.FullPath).ToLower();
-                if ((types.Any(type => extension.Equals(type, StringComparison.OrdinalIgnoreCase))))
+            string settingsPath = "Inställningar.xml";
+            if (!File.Exists(settingsPath))
+                return -1;
+
+            var settingsDoc = XDocument.Load(settingsPath);
+            var root = settingsDoc.Root;
+            if (root == null || root.Name != "Settings")
+                return -1;
+
+            string? logFileName = root.Element("Log")?.Value;
+            var dirElement = root.Element("Directory");
+            if (dirElement == null)
+                return -1;
+
+            string? inputFolder = dirElement.Element("Input")?.Value;
+            string? outputFolder = dirElement.Element("Output")?.Value;
+            string? name = dirElement.Element("Name")?.Value;
+
+            var types = dirElement.Elements("Type")
+                                  .Select(t => t.Value.ToLower())
+                                  .Where(t => !string.IsNullOrWhiteSpace(t))
+                                  .ToList();
+            //Check på att elementen inte är null och types inte är 0
+            if (string.IsNullOrWhiteSpace(logFileName) ||
+                string.IsNullOrWhiteSpace(inputFolder) ||
+                string.IsNullOrWhiteSpace(outputFolder) ||
+                string.IsNullOrWhiteSpace(name) ||
+                types.Count == 0)
+                return -1;
+
+            if (!Directory.Exists(inputFolder) || !Directory.Exists(outputFolder))
+                return -1;
+
+            if (Path.IsPathRooted(logFileName))
+            {
+                var logDir = Path.GetDirectoryName(logFileName);
+                if (!string.IsNullOrWhiteSpace(logDir) && !Directory.Exists(logDir))
+                    return -1;
+            }
+
+            // Skapar loggfilen om den inte finns
+            if (!File.Exists(logFileName))
+            {
+                using var _ = File.Create(logFileName);
+            }
+
+            using var watcher = new FileSystemWatcher(inputFolder)
+            {
+                EnableRaisingEvents = true,
+                IncludeSubdirectories = false
+            };
+
+            watcher.Created += (sender, e) =>
+            {
+                try
                 {
+                    // Vänta tills filen går att läsa (max 5 sekunder)
+                    for (int i = 0; i < 10; i++)
+                    {
+                        try
+                        {
+                            using (FileStream stream = File.Open(e.FullPath, FileMode.Open, FileAccess.Read, FileShare.None))
+                            {
+                                break;
+                            }
+                        }
+                        catch (IOException)
+                        {
+                            Thread.Sleep(500);
+                        }
+                    }
 
-                    string destinationPath = Path.Combine(outputFolder, Path.GetFileName(e.FullPath));
-                    File.Move(e.FullPath, destinationPath, overwrite: true);
+                    string extension = Path.GetExtension(e.FullPath).ToLower();
+                    if (!types.Contains(extension))
+                        return;
 
-                    string logLine = $"Fil:{DateTime.Now} - {e.Name} flyttades till {destinationPath}";
+                    string destPath = Path.Combine(outputFolder, Path.GetFileName(e.FullPath));
+
+                    //Flyttar filen, skriver över om den redan finns
+                    File.Move(e.FullPath, destPath, true);
+                    string logLine = $"{Path.GetFileName(e.FullPath)} flyttades till {name}";
+                    //Loggar händelsen i log.txt
                     File.AppendAllText(logFileName, logLine + Environment.NewLine);
                 }
-           
-                
-               
-            
-        };
-        watcher.EnableRaisingEvents = true;
-        Task.Delay(Timeout.Infinite).Wait();
-        return 0;
+                catch (Exception ex)
+                {
+                    Console.WriteLine($"Fel vid filflytt: {ex.Message}");
+                }
+            };
+  
+            Task.Delay(Timeout.Infinite).Wait();
+            return 0;
+        }
+        catch
+        {
+            return -1;
+        }
     }
 }
-
