@@ -58,7 +58,7 @@ public class Program
 
             if (Path.IsPathRooted(logFileName))
             {
-                var logDir = Path.GetDirectoryName(logFileName);
+                var logDir = Path.GetDirectoryName(logFileName.Replace('\\',Path.DirectorySeparatorChar));
                 if (!string.IsNullOrWhiteSpace(logDir) && !Directory.Exists(logDir))
                     return 1;
             }
