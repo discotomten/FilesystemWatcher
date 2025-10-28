@@ -50,13 +50,11 @@ public class Program
             }
 
 
-
             if (!Directory.Exists(inputFolder) || !Directory.Exists(outputFolder))
             {
                 Console.WriteLine($"Mappen hittades inte {inputFolder}{outputFolder}");
                 return 1;
             }
-
 
             if (Path.IsPathRooted(logFileName))
             {
@@ -70,6 +68,21 @@ public class Program
             {
                 using var _ = File.Create(logFileName);
             }
+            //Flyttar filer som ligger i mappen innan start också
+            foreach (var filePath in Directory.GetFiles(inputFolder))
+            {
+                string extension = Path.GetExtension(filePath).ToLower();
+                if (!types.Contains(extension))
+                    continue;
+
+                string destPath = Path.Combine(outputFolder, Path.GetFileName(filePath));
+
+                //Flyttar filen, skriver över om den redan finns
+                File.Move(filePath, destPath, true);
+                string logLine = $"{Path.GetFileName(filePath)} flyttades till {name}";
+                //Loggar händelsen i log.txt
+                File.AppendAllText(logFileName, logLine + Environment.NewLine);
+            }
 
             using var watcher = new FileSystemWatcher(inputFolder)
             {
@@ -81,8 +94,8 @@ public class Program
             {
                 try
                 {
-                    // Vänta tills filen går att läsa (max 5 sekunder)
-                    for (int i = 0; i < 10; i++)
+                    // Vänta tills filen går att läsa (max 30sek)
+                    for (int i = 0; i < 30; i++)
                     {
                         try
                         {
@@ -93,24 +106,22 @@ public class Program
                         }
                         catch (IOException)
                         {
-                            Thread.Sleep(500);
+                            Thread.Sleep(1000);
                         }
                     }
-                    //Skickar nu iväg filerna som redan ligger i mappen också
-                    foreach(var filePath in Directory.GetFiles(inputFolder))
-                    {
-                        string extension = Path.GetExtension(filePath).ToLower();
-                        if (!types.Contains(extension))
-                            continue;
+                                       
+                   string extension = Path.GetExtension(e.FullPath).ToLower();
+                   if (!types.Contains(extension))
+                        return;
 
-                        string destPath = Path.Combine(outputFolder, Path.GetFileName(filePath));
+                    string destPath = Path.Combine(outputFolder, Path.GetFileName(e.FullPath));
 
-                        //Flyttar filen, skriver över om den redan finns
-                        File.Move(filePath, destPath, true);
-                        string logLine = $"{Path.GetFileName(e.FullPath)} flyttades till {name}";
-                        //Loggar händelsen i log.txt
-                        File.AppendAllText(logFileName, logLine + Environment.NewLine);
-                    }
+                    //Flyttar filen, skriver över om den redan finns
+                    File.Move(e.FullPath, destPath, true);
+                    string logLine = $"{Path.GetFileName(e.FullPath)} flyttades till {name}";
+                    //Loggar händelsen i log.txt
+                    File.AppendAllText(logFileName, logLine + Environment.NewLine);
+                    
                     
                 }
                 catch (Exception ex)
@@ -120,6 +131,7 @@ public class Program
 
                 
             };
+            
             Task.Delay(Timeout.Infinite).Wait();
             return 0;
         }
