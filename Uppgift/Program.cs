@@ -56,11 +56,15 @@ public class Program
                 return 1;
             }
 
-            if (Path.IsPathRooted(logFileName))
-            {
-                var logDir = Path.GetDirectoryName(logFileName.Replace('\\',Path.DirectorySeparatorChar));
-                if (!string.IsNullOrWhiteSpace(logDir) && !Directory.Exists(logDir))
-                    return 1;
+
+            //Förhoppningsvis förstår GitHub nu
+            string logDir = Path.GetDirectoryName(logFileName
+             .Replace('\\', Path.DirectorySeparatorChar)
+             .Replace('/', Path.DirectorySeparatorChar))!;
+
+            if (!string.IsNullOrWhiteSpace(logDir) && !Directory.Exists(logDir))
+            { 
+                return 1;
             }
 
             // Skapar loggfilen om den inte finns
