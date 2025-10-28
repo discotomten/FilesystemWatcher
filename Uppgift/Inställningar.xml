@@ -3,24 +3,14 @@
 	<Log>log.txt</Log>
 
 	<Directory>
-		<Name>hej</Name>
+		<Name>Bilder</Name>
 		<Input>C:\Users\linka\Desktop\Dude</Input>
-		<Output>C:\Users\linka\Desktop\hej</Output>
-		<Type>.docx</Type>
-		<Type>.txt</Type>
-		<Type>.xlsx</Type>
-		<Type>.pdf</Type>
-		<Type>.md</Type>
+		<Output>C:\Users\linka\Desktop\Bilder</Output>
 		<Type>.jpg</Type>
 		<Type>.jpeg</Type>
 		<Type>.png</Type>
-		<Type>.gif</Type>
-		<Type>.webp</Type>
-		<Type>.bmp</Type>
-		<Type>.tiff</Type>
-		<Type>.mp3</Type>
-		<Type>.wav</Type>
-		<Type>.flac</Type>
-		<Type>.ogg</Type>
 	</Directory>
+	
 </Settings>
+
+
