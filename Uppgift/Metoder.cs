@@ -11,8 +11,11 @@ public static class Metoder
 
         try
         {
+            string extension = Path.GetExtension(filePath).ToLower();
+            if (!types.Contains(extension))
+                return;
             // Vänta tills filen går att läsa (max 30sek)
-            for (int i = 0; i < 20; i++)
+            for (int i = 0; i < 30; i++)
             {
                 try
                 {
@@ -27,9 +30,7 @@ public static class Metoder
                 }
             }
 
-            string extension = Path.GetExtension(filePath).ToLower();
-            if (!types.Contains(extension))
-                return;
+            
 
             string destPath = Path.Combine(outPutFolder, Path.GetFileName(filePath));
 

@@ -81,8 +81,7 @@ public class Program
                 }
             
                 var watcher = new FileSystemWatcher(inputFolder)
-                {
-                    
+                {   
                     IncludeSubdirectories = false,
                     NotifyFilter = NotifyFilters.FileName | NotifyFilters.LastWrite,
                     Filter = "*.*"
@@ -91,7 +90,7 @@ public class Program
                 Console.WriteLine($"Tryck Ctrl + C i Commandotolken för att avsluta");
                 watcher.Created += (sender, e) =>
                 {
-                    Console.WriteLine($"Ny fil upptäckt: {e.FullPath}");
+                    
                     Task.Run(async () =>
                     {
                         while (true)
@@ -101,10 +100,7 @@ public class Program
                                 Metoder.FlyttaFiler(e.FullPath, outputFolder, name, logFileName, types);
                             }
                             await Task.Delay(1000);
-                        }
-                            
-                    
-                       
+                        }                      
                     });
                     
                 };
