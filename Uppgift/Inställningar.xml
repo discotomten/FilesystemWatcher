@@ -10,6 +10,15 @@
 		<Type>.jpeg</Type>
 		<Type>.png</Type>
 	</Directory>
+
+	<Directory>
+		<Name>Dokument</Name>
+		<Input>C:\Users\linka\Desktop\Dude</Input>
+		<Output>C:\Users\linka\Desktop\Dokument</Output>
+		<Type>.pdf</Type>
+		<Type>.txt</Type>
+		<Type>.md</Type>
+	</Directory>
 	
 </Settings>
 
