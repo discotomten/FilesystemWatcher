@@ -108,6 +108,7 @@ public class Program
                 watchers.Add( watcher );
                
             }
+            Thread.Sleep(2000);
             Task.Delay(Timeout.Infinite).Wait();
             return 0;
         }
